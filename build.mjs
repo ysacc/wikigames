@@ -20,7 +20,7 @@ const page = ({title,description,path,image,body}) => `<!doctype html>
 <meta name="theme-color" content="#101318"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css">
 </head><body><a class="skip" href="#main">Saltar al contenido</a>
 <header class="mast"><a href="/" class="wordmark"><span aria-hidden="true">◈</span>Wiki<span>Games</span></a><nav aria-label="Principal"><a href="/#juegos">Explorar wikis</a><a href="https://games.nexodistrito.lat/">Arcade Nexus ↗</a></nav></header>
-${body}${footer}<script type="module" src="/main.mjs"></script></body></html>`;
+${body}${footer}<script type="module" src="/main.mjs"></script><script defer src="/kofi-widget.js"></script></body></html>`;
 
 await rm(output,{recursive:true,force:true});
 await cp(new URL('./static/',import.meta.url),output,{recursive:true});
