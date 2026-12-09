@@ -13,3 +13,5 @@ Importa `ysacc/wikigames` en Vercel después de crearlo y subir este proyecto. V
 ## Edición
 
 Edita títulos, guías, fuentes, redes y videos en `games.mjs`. Las portadas son ilustraciones editoriales generadas para el sitio y están en `static/art/`. Incluye un ID de YouTube oficial que permita inserción para añadir un reproductor. Las fichas de GTA VI se basan en Rockstar y requieren verificación editorial antes de agregar fechas o detalles de lanzamiento.
+
+El sitio carga `nexo-common.js` desde Home para la cuenta compartida y las preferencias de privacidad, y reenvía `/identity/*` al backend de Arcade Nexus. La validación local de cuenta usa identidad sintética; no confirma autenticación real ni atribución de partidas por Playgama. Conserva los destinos y la atribución originales de los juegos embebidos.
