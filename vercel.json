@@ -1,1 +1,23 @@
-{"framework":null,"buildCommand":"npm run build","outputDirectory":"dist","cleanUrls":true}
+{
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/identity/:path*",
+      "destination": "https://br-square-recipe-bbd2biyf-arcadenexus.compute.c-15.us-east-1.aws.neon.tech/identity/:path*"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/identity/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        }
+      ]
+    }
+  ]
+}
