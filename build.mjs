@@ -8,15 +8,17 @@ const escape = value => String(value).replace(/[&<>"']/g, character => ({
 }[character]));
 const links = entries => entries.map(([name,url]) =>
   `<a href="${escape(url)}" rel="noopener noreferrer" target="_blank">${escape(name)}</a>`).join('');
-const footer = `<footer><div><strong>Shami Gameplays</strong><nav aria-label="Redes de Shami Gameplays">${links(socials)}</nav></div><a href="https://games.nexodistrito.lat/">Arcade Nexus ↗</a></footer>`;
+const footer = `<footer><div><strong>Shami Gameplays</strong><nav aria-label="Redes de Shami Gameplays">${links(socials)}</nav></div><a href="https://nexodistrito.lat/">NexoDistrito ↗</a><a href="https://games.nexodistrito.lat/">Arcade Nexus ↗</a></footer>`;
 const art = id => '/art/'+id+'.webp';
 const pathFor = game => '/wiki/'+game.id+'/';
-const page = ({title,description,path,image,body}) => `<!doctype html>
+const page = ({title,description,path,image,body,schema,type="website"}) => `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title><meta name="description" content="${escape(description)}">
-<link rel="canonical" href="${escape(origin+path)}"><meta property="og:type" content="website">
+<link rel="canonical" href="${escape(origin+path)}"><meta property="og:type" content="${type}"><meta property="og:locale" content="es_PE">
 <meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}">
 <meta property="og:url" content="${escape(origin+path)}"><meta property="og:image" content="${escape(origin+image)}">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org',inLanguage:'es',...schema}).replaceAll('<','\\u003c')}</script>
 <meta name="theme-color" content="#101318"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css">
 </head><body><a class="skip" href="#main">Saltar al contenido</a>
 <header class="mast"><a href="/" class="wordmark"><span aria-hidden="true">◈</span>Wiki<span>Games</span></a><nav aria-label="Principal"><a href="/#juegos">Explorar wikis</a><a href="https://games.nexodistrito.lat/">Arcade Nexus ↗</a></nav><nav class="nexo-account" data-nexo-account aria-label="Cuenta"></nav></header>
@@ -32,6 +34,7 @@ await writeFile(new URL('index.html',output),page({
   title:'WikiGames | Guías de videojuegos en español',
   description:'Explora guías de Brawl Stars, League of Legends, Pokémon UNITE, GTA VI y VALORANT en español.',
   image:art('home'),path:'/',
+  schema:{'@type':'WebSite',name:'WikiGames',url:origin+'/'},
   body:`<main id="main"><section class="hero" style="--cover:url('/art/home.webp')"><div>
 <h1>Guías para<br>jugar mejor<span>.</span></h1><p>Explora las wikis de tus juegos y encuentra guías, estrategias y recursos oficiales en español.</p>
 <a class="button" href="#juegos">Explorar juegos ↓</a></div></section>
@@ -51,7 +54,10 @@ for(const game of games){
 <p id="dragon-status" role="status">Consultando Data Dragon…</p><ul id="dragon-list" class="dragon-list"></ul></section>` : '';
   const dir=new URL('wiki/'+id+'/',output);
   await mkdir(dir,{recursive:true});
-  await writeFile(new URL('index.html',dir),page({ title:game.name+' | WikiGames',description:game.intro,image:art(id),path:pathFor(game),
+  await writeFile(new URL('index.html',dir),page({ title:game.name+' | Guía en español · WikiGames',description:game.intro,image:art(id),path:pathFor(game),type:'article',
+    schema:{'@type':'Article',headline:'Guía de '+game.name,description:game.intro,image:origin+art(id),
+      mainEntityOfPage:origin+pathFor(game),about:{'@type':'VideoGame',name:game.name},
+      publisher:{'@type':'Organization',name:'WikiGames',url:origin+'/'}},
     body:`<main id="main"><a class="back" href="/#juegos">← Todas las wikis</a>
 <section class="hero wiki-hero" style="--cover:url('${art(id)}')"><div><span class="genre">${escape(game.genre)}</span><h1>${escape(game.name)}</h1><p>${escape(game.intro)}</p></div></section>
 <div class="wiki-layout"><aside><nav aria-label="En esta wiki"><strong>En esta wiki</strong><ul>${index}${dragon?'<li><a href="#dragon">Campeones y objetos</a></li>':''}</ul></nav></aside>
