@@ -1,16 +1,43 @@
 const normalized = value => value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'');
+function paginate(id,headingId,size,render){
+  const nav=document.getElementById(id);
+  const previous=nav.querySelector('[data-previous]');
+  const next=nav.querySelector('[data-next]');
+  const label=nav.querySelector('[role="status"]');
+  let page=1;
+  const turn=step=>{
+    page+=step;
+    render();
+    document.getElementById(headingId).focus();
+  };
+  previous.onclick=()=>turn(-1);
+  next.onclick=()=>turn(1);
+  return {
+    reset(){page=1;},
+    slice(matches){
+      const pages=Math.max(1,Math.ceil(matches.length/size));
+      page=Math.min(page,pages);
+      nav.hidden=pages===1;
+      previous.disabled=page===1;
+      next.disabled=page===pages;
+      label.textContent=`Página ${page} de ${pages}`;
+      return matches.slice((page-1)*size,page*size);
+    },
+  };
+}
 const search=document.querySelector('#game-search');
 if(search){
   const cards=Array.from(document.querySelectorAll('[data-game]'));
-  search.addEventListener('input',()=>{
+  const pages=paginate('wiki-pages','wiki-catalog-title',12,show);
+  function show(){
     const words=normalized(search.value).trim().split(/\s+/);
-    let found=false;
-    for(const card of cards){
-      card.hidden=!words.every(word=>normalized(card.dataset.game).includes(word));
-      found ||= !card.hidden;
-    }
-    document.querySelector('#search-empty').hidden=found;
-  });
+    const matches=cards.filter(card=>words.every(word=>normalized(card.dataset.game).includes(word)));
+    const visible=new Set(pages.slice(matches));
+    for(const card of cards) card.hidden=!visible.has(card);
+    document.querySelector('#search-empty').hidden=matches.length>0;
+  }
+  search.addEventListener('input',()=>{pages.reset();show();});
+  show();
 }
 
 for(const player of document.querySelectorAll('[data-video]')){
@@ -34,6 +61,7 @@ if(kind){
   const status=document.querySelector('#dragon-status');
   const base='https://ddragon.leagueoflegends.com';
   const cached=new Map();
+  const pages=paginate('dragon-pages','dragon-title',24,show);
   let entries=[], request=0, version;
   const json=async url=>{
     const response=await fetch(url,{signal:AbortSignal.timeout(7000)});
@@ -42,7 +70,7 @@ if(kind){
   };
   function show(){
     const matches=entries.filter(entry=>normalized(entry.name).includes(normalized(query.value.trim())));
-    list.replaceChildren(...matches.slice(0,24).map(entry=>{
+    list.replaceChildren(...pages.slice(matches).map(entry=>{
       const item=document.createElement('li');
       const img=document.createElement('img');
       img.width=48;img.height=48;img.loading='lazy';img.alt='';
@@ -56,12 +84,14 @@ if(kind){
       item.append(img,copy);
       return item;
     }));
-    status.textContent=matches.length ? `${Math.min(24,matches.length)} de ${matches.length} resultados · versión ${version}` : 'Sin resultados.';
+    status.textContent=matches.length ? `${matches.length} resultados · versión ${version}` : 'Sin resultados.';
   }
   async function load(){
     const id=++request;
     const type=kind.value;
     entries=[];
+    pages.reset();
+    pages.slice(entries);
     list.replaceChildren();
     status.textContent='Consultando Data Dragon…';
     try{
@@ -81,7 +111,7 @@ if(kind){
       if(id===request)status.textContent='La fuente de Riot no está disponible. Intenta recargar la página.';
     }
   }
-  query.addEventListener('input',()=>{if(entries.length)show()});
+  query.addEventListener('input',()=>{pages.reset();if(entries.length)show();});
   kind.addEventListener('change',load);
   void load();
 }

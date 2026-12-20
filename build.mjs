@@ -27,6 +27,9 @@ ${body}${footer}<script defer src="https://games.nexodistrito.lat/nexo-common.js
 await rm(output,{recursive:true,force:true});
 await cp(new URL('./static/',import.meta.url),output,{recursive:true});
 
+const pagination = (id, label) => `<nav id="${id}" class="catalog-pages" aria-label="${label}" hidden>
+  <button type="button" data-previous>Anterior</button><span role="status"></span><button type="button" data-next>Siguiente</button>
+</nav>`;
 const cards=games.map(game=>`<article class="cover-card" data-game="${escape(game.name+' '+game.aliases+' '+game.genre)}">
 <a href="${pathFor(game)}"><img src="${art(game.id)}" alt="" width="480" height="270" loading="lazy"><div>
 <span class="genre">${escape(game.genre)}</span><h3>${escape(game.name)}</h3><span class="read">Ver wiki →</span></div></a></article>`).join('');
@@ -38,8 +41,8 @@ await writeFile(new URL('index.html',output),page({
   body:`<main id="main"><section class="hero" style="--cover:url('/art/home.webp')"><div>
 <h1>Guías para<br>jugar mejor<span>.</span></h1><p>Explora las wikis de tus juegos y encuentra guías, estrategias y recursos oficiales en español.</p>
 <a class="button" href="#juegos">Explorar juegos ↓</a></div></section>
-<section id="juegos" class="catalog"><div class="section-title"><h2>Wikis de juegos</h2><label class="search" for="game-search">Buscar juego<input id="game-search" type="search" placeholder="LoL, GTA 6, Brawl Stars…"></label></div>
-<p id="search-empty" role="status" hidden>No se encontraron juegos.</p><div class="covers">${cards}</div></section></main>`,
+<section id="juegos" class="catalog"><div class="section-title"><h2 id="wiki-catalog-title" tabindex="-1">Wikis de juegos</h2><label class="search" for="game-search">Buscar juego<input id="game-search" type="search" placeholder="LoL, GTA 6, Brawl Stars…"></label></div>
+<p id="search-empty" role="status" hidden>No se encontraron juegos.</p><div class="covers">${cards}</div>${pagination("wiki-pages","Páginas de wikis")}</section></main>`,
 }));
 
 for(const game of games){
@@ -49,9 +52,9 @@ for(const game of games){
   const video=game.video ? `<section class="guide"><h2>Video oficial</h2><div class="video" data-video="${escape(game.video[0])}">
     <p>${escape(game.video[1])}</p><button type="button" class="button">Reproducir en esta página</button>
     </div><a href="https://www.youtube.com/watch?v=${escape(game.video[0])}" target="_blank" rel="noopener noreferrer">Abrir en YouTube ↗</a></section>` : '';
-  const dragon=id==='league-of-legends' ? `<section id="dragon" class="guide"><h2>Campeones y objetos</h2>
+  const dragon=id==='league-of-legends' ? `<section id="dragon" class="guide"><h2 id="dragon-title" tabindex="-1">Campeones y objetos</h2>
 <div class="dragon-controls"><label>Tipo<select id="dragon-kind"><option value="champion">Campeones</option><option value="item">Objetos</option></select></label><label>Buscar<input type="search" id="dragon-search" placeholder="Nombre"></label></div>
-<p id="dragon-status" role="status">Consultando Data Dragon…</p><ul id="dragon-list" class="dragon-list"></ul></section>` : '';
+<p id="dragon-status" role="status">Consultando Data Dragon…</p><ul id="dragon-list" class="dragon-list"></ul>${pagination("dragon-pages","Páginas de resultados de Riot")}</section>` : '';
   const dir=new URL('wiki/'+id+'/',output);
   await mkdir(dir,{recursive:true});
   await writeFile(new URL('index.html',dir),page({ title:game.name+' | Guía en español · WikiGames',description:game.intro,image:art(id),path:pathFor(game),type:'article',

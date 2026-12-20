@@ -25,3 +25,10 @@ footer{border-top:1px solid var(--border);display:flex;justify-content:space-bet
 .wiki-hero h1,.guide,.video{overflow-wrap:anywhere}
 
 .video{width:100%;min-width:0;padding:12px}
+
+.catalog-pages { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px; margin-block:18px; }
+.catalog-pages[hidden] { display:none; }
+.catalog-pages button { min-height:44px; padding:8px 12px; border:1px solid var(--border); border-radius:9px; background:var(--panel); color:inherit; font:inherit; cursor:pointer; }
+.catalog-pages button:hover:not(:disabled) { border-color:var(--lime); }
+.catalog-pages button:disabled { opacity:.55; cursor:default; }
+.catalog-pages span { font-size:.85rem; color:var(--muted); }
