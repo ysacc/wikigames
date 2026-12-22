@@ -92,3 +92,33 @@ test('shared domain cooldown timestamp uses latest valid value',()=>{
  assert.ok(Number.isNaN(latestTimestamp('bad','900')));
  assert.ok(Number.isNaN(latestTimestamp('-1',null)));
 });
+
+import {editorialGuides,editorialUpdated} from './editorial-guides.mjs';
+test('new editorial guides are accessible from home, game hub and related guides, with unique canonicals',async()=>{
+  const home=await read('index.html');
+  const sitemap=await read('sitemap.xml');
+  const origin=new URL(process.env.SITE_URL || 'https://wikigames.nexodistrito.lat').origin;
+  for(const guide of editorialGuides){
+    const path='/wiki/'+guide.game+'/'+guide.slug+'/';
+    const game=await read('wiki/'+guide.game+'/index.html');
+    const html=await read(path.slice(1)+'index.html');
+    for(const linking of [home,game])assert.ok(linking.includes('href="'+path+'"'));
+    assert.ok(sitemap.includes(origin+path+'</loc><lastmod>'+editorialUpdated+'</lastmod>'));
+    assert.ok(html.includes('rel="canonical" href="'+origin+path+'"'));
+    assert.equal((html.match(/<h1>/g)||[]).length,1);
+    assert.ok(html.includes('href="/wiki/'+guide.game+'/"'));
+    assert.ok(html.includes('id="fuentes"'));
+    for(const [,link] of guide.sources)assert.ok(html.includes(link));
+    for(const other of editorialGuides.filter(g=>g!==guide))assert.ok(html.includes('/wiki/'+other.game+'/'+other.slug+'/'));
+    assert.ok(!html.includes('data-guide-ad-card'));
+    assert.ok(!html.includes('https://uplcm.com/'));
+    assert.ok(!html.includes('https://araplhn.org/'));
+    assert.ok(!html.includes('<iframe'));
+  }
+});
+test('Pokémon UNITE guide links the official closure announcement and local time',async()=>{
+  const page=await read('wiki/pokemon-unite/cierre-servidores-biblioteca/index.html');
+  assert.ok(page.includes('23 de marzo de 2027'));
+  assert.ok(page.includes('22 de marzo de 2027 a las 19:00'));
+  assert.ok(page.includes('https://unite.pokemon.com/es-mx/news/unite-end-of-service/'));
+});

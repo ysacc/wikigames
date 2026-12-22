@@ -30,7 +30,7 @@ export const games = [
   },
   {
     id:'pokemon-unite', name:'Pokémon UNITE', genre:'MOBA', aliases:'pokemon unity unite nintendo',
-    intro:'Aprende a anotar puntos, compartir recursos y rotar con tu equipo.',
+    intro:'Aprende a anotar puntos y rotar con tu equipo; consulta también el aviso de cierre del servicio de marzo de 2027 y su biblioteca.',
     tips:[
       ['Composición del equipo','Combina Pokémon que puedan aguantar el frente con compañeros que aporten daño o apoyo. Escoge el carril en coordinación con tu equipo.'],
       ['Energía Æos','Derrota Pokémon salvajes para conseguir energía y entrégala en una base rival. Si te acorralan, conserva tus puntos y vuelve con apoyo.'],

@@ -1,6 +1,7 @@
 import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { games, socials } from './games.mjs';
 import { gtaGuides, gtaUpdated } from './gta-guides.mjs';
+import { editorialGuides, editorialUpdated } from './editorial-guides.mjs';
 
 const output = new URL('./dist/', import.meta.url);
 const origin = new URL(process.env.SITE_URL || 'https://wikigames.nexodistrito.lat').origin;
@@ -13,6 +14,10 @@ const footer = `<footer><div><strong>Shami Gameplays</strong><nav aria-label="Re
 const art = id => '/art/'+id+'.webp';
 const pathFor = game => '/wiki/'+game.id+'/';
 const gtaPath = guide => '/wiki/gta-6/'+guide.slug+'/';
+const editorialPath = guide => '/wiki/'+guide.game+'/'+guide.slug+'/';
+const editorialCards = entries => '<div class="gta-cards">'+entries.map(g=>`<a class="gta-card editorial-card" href="${editorialPath(g)}"><small>${escape(g.label)}</small><h3>${escape(g.title)}</h3><p>${escape(g.description)}</p><span>Leer guía →</span></a>`).join('')+'</div>';
+const editorialHub = (entries, title='Guías nuevas') => entries.length ? `<section class="gta-hub" aria-label="${escape(title)}"><div class="gta-heading"><span class="genre">GUÍAS DE LA COMUNIDAD</span><h2>${escape(title)}</h2></div>${editorialCards(entries)}</section>` : '';
+const editorialDate = '<p class="gta-updated">Revisión editorial: <time datetime="'+editorialUpdated+'">22 de diciembre de 2026</time> · Consulta siempre las fuentes oficiales.</p>';
 const adNotice = id => '<small class="guide-ad-notice" id="ad-notice-'+escape(id)+'" data-guide-ad-notice hidden>Al continuar, se abre una oferta publicitaria en otra pestaña.</small>';
 const gtaCards = (omit='') => '<div class="gta-cards">'+gtaGuides.filter(g=>g.slug!==omit).map(g=>`<a class="gta-card" href="${gtaPath(g)}" data-guide-ad-card><small>${escape(g.label)}</small><h3>${escape(g.title)}</h3><p>${escape(g.description)}</p><span>Leer guía →</span>${adNotice(g.slug)}</a>`).join('')+'</div>';
 const gtaVideos = videos => videos.map(([id,title])=>`<figure class="gta-video"><div class="video" data-video="${escape(id)}" data-no-autoplay><p>${escape(title)}</p><small>Al reproducir, conectas con YouTube.</small><button type="button" class="button">Cargar video oficial</button></div><figcaption><a href="https://www.youtube.com/watch?v=${escape(id)}" target="_blank" rel="noopener noreferrer">Ver en el canal oficial ↗</a></figcaption></figure>`).join('');
@@ -42,13 +47,13 @@ const cards=games.map(game=>`<article class="cover-card" data-game="${escape(gam
 <span class="genre">${escape(game.genre)}</span><h3>${escape(game.name)}</h3><span class="read">Ver wiki →</span>${adNotice(game.id)}</div></a></article>`).join('');
 await writeFile(new URL('index.html',output),page({
   title:'WikiGames | Guías de videojuegos en español',
-  description:'Explora guías de Brawl Stars, League of Legends, Pokémon UNITE, GTA VI y VALORANT en español.',
+  description:'Guías de Brawl Stars, LoL, Pokémon UNITE, GTA VI y VALORANT: estrategias, roles, novedades y enlaces oficiales en español.',
   image:art('home'),path:'/',
   schema:{'@type':'WebSite',name:'WikiGames',url:origin+'/'},
   body:`<main id="main"><section class="hero" style="--cover:url('/art/home.webp')"><div>
 <h1>Guías para<br>jugar mejor<span>.</span></h1><p>Explora las wikis de tus juegos y encuentra guías, estrategias y recursos oficiales en español.</p>
 <a class="button" href="#juegos">Explorar juegos ↓</a></div></section>
-<section id="juegos" class="catalog"><div class="section-title"><h2 id="wiki-catalog-title" tabindex="-1">Wikis de juegos</h2><label class="search" for="game-search">Buscar juego<input id="game-search" type="search" placeholder="LoL, GTA 6, Brawl Stars…"></label></div>
+${editorialHub(editorialGuides,"Guías recientes")}<section id="juegos" class="catalog"><div class="section-title"><h2 id="wiki-catalog-title" tabindex="-1">Wikis de juegos</h2><label class="search" for="game-search">Buscar juego<input id="game-search" type="search" placeholder="LoL, GTA 6, Brawl Stars…"></label></div>
 <p id="search-empty" role="status" hidden>No se encontraron juegos.</p><div class="covers">${cards}</div>${pagination("wiki-pages","Páginas de wikis")}</section></main>`,
 }));
 
@@ -71,7 +76,7 @@ for(const game of games){
       publisher:{'@type':'Organization',name:'WikiGames',url:origin+'/'}},
     body:`<main id="main"><a class="back" href="/#juegos">← Todas las wikis</a>
 <section class="hero wiki-hero" style="--cover:url('${art(id)}')"><div><span class="genre">${escape(game.genre)}</span><h1>${escape(game.name)}</h1><p>${escape(game.intro)}</p></div></section>
-${gtaHub}<div class="wiki-layout"><aside><nav aria-label="En esta wiki"><strong>En esta wiki</strong><ul>${id==='gta-6'?'<li><a href="#guias-gta">Todas las guías de GTA VI</a></li>':''}${index}${dragon?'<li><a href="#dragon">Campeones y objetos</a></li>':''}</ul></nav></aside>
+${gtaHub}${editorialHub(editorialGuides.filter(g=>g.game===id),"Guías y novedades de "+game.name)}<div class="wiki-layout"><aside><nav aria-label="En esta wiki"><strong>En esta wiki</strong><ul>${id==='gta-6'?'<li><a href="#guias-gta">Todas las guías de GTA VI</a></li>':''}${index}${dragon?'<li><a href="#dragon">Campeones y objetos</a></li>':''}</ul></nav></aside>
 <article>${sections}${dragon}${video}<section class="guide sources"><h2>Fuentes y enlaces</h2>${links(game.sources)}<p>Guía independiente de fans. Portada ilustrativa.</p></section></article></div></main>`
   }));
 }
@@ -92,7 +97,22 @@ for(const guide of gtaGuides){
 <section class="gta-hub" id="mas-guias"><h2>Sigue explorando GTA VI</h2>${gtaCards(guide.slug)}<p><a class="button" href="/wiki/gta-6/">Volver a la wiki de GTA VI →</a></p></section></main>`
   }));
 }
-const urls=['/',...games.map(pathFor),...gtaGuides.map(gtaPath)];
-await writeFile(new URL('sitemap.xml',output),`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(path=>'<url><loc>'+escape(origin+path)+'</loc>'+(path.startsWith('/wiki/gta-6/')?'<lastmod>'+gtaUpdated+'</lastmod>':'')+'</url>').join('')}</urlset>\n`);
+for(const guide of editorialGuides){
+  const game=games.find(item=>item.id===guide.game);
+  if(!game)throw Error('Guía sin juego padre: '+guide.slug);
+  const path=editorialPath(guide), dir=new URL('.'+path,output);
+  await mkdir(dir,{recursive:true});
+  const toc=guide.sections.map(([name],i)=>`<li><a href="#tema-${i+1}">${escape(name)}</a></li>`).join('');
+  const sections=guide.sections.map(([heading,paragraphs],i)=>`<section class="guide gta-section" id="tema-${i+1}"><h2>${escape(heading)}</h2>${paragraphs.map(p=>'<p>'+escape(p)+'</p>').join('')}</section>`).join('');
+  const related=editorialGuides.filter(g=>g!==guide);
+  const schema={'@type':'Article',headline:guide.title,description:guide.description,image:origin+art(game.id),dateModified:editorialUpdated,datePublished:editorialUpdated,mainEntityOfPage:origin+path,about:{'@type':'VideoGame',name:game.name},author:{'@type':'Organization',name:'WikiGames',url:origin+'/'},publisher:{'@type':'Organization',name:'WikiGames',url:origin+'/'}};
+  await writeFile(new URL('index.html',dir),page({title:guide.title+' | WikiGames',description:guide.description,path,image:art(game.id),type:'article',schema,
+    body:`<main id="main" class="gta-article"><nav class="gta-breadcrumb" aria-label="Ruta"><a href="/">WikiGames</a> / <a href="${pathFor(game)}">${escape(game.name)}</a> / <span>${escape(guide.label)}</span></nav>
+<section class="hero wiki-hero gta-hero" style="--cover:url('${art(game.id)}')"><div><span class="genre">${escape(guide.label)}</span><h1>${escape(guide.title)}</h1><p>${escape(guide.description)}</p></div></section>${editorialDate}
+<div class="wiki-layout"><aside><nav aria-label="En esta guía"><strong>En esta guía</strong><ul>${toc}<li><a href="#fuentes">Fuentes oficiales</a></li><li><a href="#mas-guias">Más guías</a></li></ul></nav></aside><article>${sections}<section class="guide sources" id="fuentes"><h2>Fuentes y enlaces oficiales</h2>${links(guide.sources)}<p>Wiki independiente de fans, sin afiliación con los editores. Las portadas son ilustrativas. Los modos, fechas y funciones pueden cambiar.</p></section><p><a class="button" href="${pathFor(game)}">Volver a ${escape(game.name)} →</a></p></article></div>
+<section class="gta-hub" id="mas-guias"><h2>Sigue explorando WikiGames</h2>${editorialCards(related)}</section></main>`}));
+}
+const urls=['/',...games.map(pathFor),...gtaGuides.map(gtaPath),...editorialGuides.map(editorialPath)];
+await writeFile(new URL('sitemap.xml',output),`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(path=>'<url><loc>'+escape(origin+path)+'</loc>'+(path.startsWith('/wiki/gta-6/')?'<lastmod>'+gtaUpdated+'</lastmod>':editorialGuides.some(g=>editorialPath(g)===path||path==='/wiki/'+g.game+'/')?'<lastmod>'+editorialUpdated+'</lastmod>':'')+'</url>').join('')}</urlset>\n`);
 await writeFile(new URL('robots.txt',output),`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
 console.log(`Generadas ${urls.length} páginas en dist/.`);
