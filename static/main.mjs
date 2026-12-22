@@ -44,7 +44,7 @@ for(const player of document.querySelectorAll('[data-video]')){
   player.querySelector('button').addEventListener('click',()=>{
     if(!/^[\w-]{11}$/.test(player.dataset.video))return;
     const iframe=document.createElement('iframe');
-    iframe.src='https://www.youtube-nocookie.com/embed/'+player.dataset.video+'?autoplay=1';
+    iframe.src='https://www.youtube-nocookie.com/embed/'+player.dataset.video+ (player.hasAttribute('data-no-autoplay') ? '' : '?autoplay=1');
     iframe.title=player.querySelector('p').textContent;
     iframe.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';
     iframe.allowFullscreen=true;
