@@ -40,11 +40,11 @@ export const games = [
   },
   {
     id:'gta-6', name:'Grand Theft Auto VI', genre:'Mundo abierto', aliases:'gta6 gta vi rockstar vice city leonida',
-    intro:'Ficha de referencia de GTA VI basada en material publicado por Rockstar.',
+    intro:'Guías de GTA 6 en español: plataformas, instalación, primeros pasos, mapa de Leonida y videos oficiales.',
     tips:[
       ['Leonida y Vice City','El material oficial sitúa la historia en el estado ficticio de Leonida, con Vice City como uno de sus escenarios. Consulta la ficha de Rockstar para ver los lugares presentados.'],
       ['Jason y Lucia','Jason Duval y Lucia Caminos son los protagonistas presentados por Rockstar. El tráiler y la web oficial son la referencia para conocer su historia.'],
-      ['Ediciones y disponibilidad','Consulta las plataformas y la fecha directamente en la ficha oficial. Usa los anuncios de Rockstar para comprobar cambios antes de comprar o reservar.'],
+      ['Ediciones y disponibilidad','GTA VI está disponible desde el 19 de noviembre de 2026 en PS5 y Xbox Series X|S. Revisa las guías de compra y edición antes de elegir.'],
     ],
     video:['QdBZY2fkU-0','Grand Theft Auto VI · Tráiler 1'],
     sources:[['Grand Theft Auto VI · Rockstar Games','https://www.rockstargames.com/VI']],
