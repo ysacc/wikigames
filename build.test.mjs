@@ -54,3 +54,31 @@ test('GTA guides have exactly one disclosed and optional external Monetag offer'
    assert.ok(html.indexOf('id="tema-2"')<html.indexOf('PUBLICIDAD · MONETAG'));
  }
 });
+
+import {eligible,intentionalClick,offerFor,tryOffer,validConfig,OFFER_URLS} from './static/guide-ads.mjs';
+test('guide cards disclose selection advertising, without blocking native navigation',async()=>{
+  const home=await read('index.html');
+  const hub=await read('wiki/gta-6/index.html');
+  for(const html of [home,hub]){
+    assert.ok(html.includes('data-guide-ad-card'));
+    assert.ok(html.includes('data-guide-ad-notice hidden'));
+    assert.ok(html.includes('Al continuar, se abre una oferta publicitaria en otra pestaña.'));
+    assert.ok(!html.includes('onclick='));
+    assert.ok(html.includes('/guide-ads.mjs'));
+  }
+});
+test('selection config fail-closed, consent, GPC, dynamic cooldown and weighting, modified clicks',()=>{
+ const config={enabled:true,monetagWeight:50,adsterraWeight:50,cooldownMinutes:15};
+ const s={advertising:true,gpc:false,guest:true,previous:null,now:1000000,config};
+ assert.ok(validConfig(config)); for(const malformed of [null,{}, {...config,enabled:'true'}, {...config,monetagWeight:51}, {...config,adsterraWeight:-1}, {...config,cooldownMinutes:-1}, {...config,cooldownMinutes:1441}, {...config,cooldownMinutes:1.5}])assert.ok(!validConfig(malformed));
+ assert.ok(eligible(s));assert.ok(!eligible({...s,advertising:false}));assert.ok(!eligible({...s,gpc:true}));assert.ok(!eligible({...s,guest:false}));assert.ok(!eligible({...s,config:null}));assert.ok(!eligible({...s,config:{...config,enabled:false}}));assert.ok(!eligible({...s,previous:s.now}));assert.ok(!eligible({...s,previous:NaN}));assert.ok(eligible({...s,previous:s.now-900000}));
+ assert.ok(eligible({...s,previous:s.now,config:{...config,cooldownMinutes:0}}));assert.ok(!eligible({...s,previous:s.now-60000}));assert.ok(eligible({...s,previous:s.now-60000,config:{...config,cooldownMinutes:1}}));
+ const e={isTrusted:true,type:'click',button:0,detail:1};
+ assert.ok(intentionalClick(e));for(const change of [{isTrusted:false},{detail:0},{button:1},{ctrlKey:true},{metaKey:true},{shiftKey:true},{altKey:true},{defaultPrevented:true}])assert.ok(!intentionalClick({...e,...change}));
+ assert.equal(offerFor(0,config),OFFER_URLS[0]);assert.equal(offerFor(.49,config),OFFER_URLS[0]);assert.equal(offerFor(.5,config),OFFER_URLS[1]);assert.equal(offerFor(.99,config),OFFER_URLS[1]);assert.equal(offerFor(0,{...config,monetagWeight:0,adsterraWeight:100}),OFFER_URLS[1]);assert.equal(offerFor(.99,{...config,monetagWeight:100,adsterraWeight:0}),OFFER_URLS[0]);
+ const calls=[];const args={event:e,allowed:true,now:s.now,random:.8,config,save:t=>{calls.push(t);return true;},open:(...a)=>calls.push(a)};
+ assert.ok(!tryOffer({...args,allowed:false}));assert.ok(!tryOffer({...args,event:{...e,ctrlKey:true}}));assert.ok(!tryOffer({...args,save:()=>false}));assert.ok(!tryOffer({...args,config:null}));assert.equal(calls.length,0);
+ assert.ok(tryOffer(args));assert.equal(calls.length,2);assert.equal(calls[1][0],OFFER_URLS[1]);assert.equal(calls[1][1],'_blank');assert.equal(calls[1][2],'noopener,noreferrer');
+ // Popup blockers must not trigger retry or block original page navigation.
+ assert.ok(tryOffer({...args,open:()=>{throw Error('blocked')}}));
+});

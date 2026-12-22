@@ -13,7 +13,8 @@ const footer = `<footer><div><strong>Shami Gameplays</strong><nav aria-label="Re
 const art = id => '/art/'+id+'.webp';
 const pathFor = game => '/wiki/'+game.id+'/';
 const gtaPath = guide => '/wiki/gta-6/'+guide.slug+'/';
-const gtaCards = (omit='') => '<div class="gta-cards">'+gtaGuides.filter(g=>g.slug!==omit).map(g=>`<a class="gta-card" href="${gtaPath(g)}"><small>${escape(g.label)}</small><h3>${escape(g.title)}</h3><p>${escape(g.description)}</p><span>Leer guía →</span></a>`).join('')+'</div>';
+const adNotice = id => '<small class="guide-ad-notice" id="ad-notice-'+escape(id)+'" data-guide-ad-notice hidden>Al continuar, se abre una oferta publicitaria en otra pestaña.</small>';
+const gtaCards = (omit='') => '<div class="gta-cards">'+gtaGuides.filter(g=>g.slug!==omit).map(g=>`<a class="gta-card" href="${gtaPath(g)}" data-guide-ad-card><small>${escape(g.label)}</small><h3>${escape(g.title)}</h3><p>${escape(g.description)}</p><span>Leer guía →</span>${adNotice(g.slug)}</a>`).join('')+'</div>';
 const gtaVideos = videos => videos.map(([id,title])=>`<figure class="gta-video"><div class="video" data-video="${escape(id)}" data-no-autoplay><p>${escape(title)}</p><small>Al reproducir, conectas con YouTube.</small><button type="button" class="button">Cargar video oficial</button></div><figcaption><a href="https://www.youtube.com/watch?v=${escape(id)}" target="_blank" rel="noopener noreferrer">Ver en el canal oficial ↗</a></figcaption></figure>`).join('');
 const guideAd = '<aside class="guide-ad" aria-label="Publicidad"><div><span class="guide-ad-label">PUBLICIDAD · MONETAG</span><strong>Descubre una oferta patrocinada</strong><p>Enlace publicitario externo. Se abre en otra pestaña; el contenido de la oferta puede variar. No es necesario visitarlo para leer la guía.</p></div><a href="https://uplcm.com/4/12544402" target="_blank" rel="sponsored noopener noreferrer" class="guide-ad-link" aria-label="Ver oferta patrocinada externa, abre en otra pestaña">Ver oferta ↗</a></aside>';
 const updated = '<p class="gta-updated">Última revisión: <time datetime="'+gtaUpdated+'">22 de diciembre de 2026</time> · Fuentes oficiales · Sin destripes de la historia</p>';
@@ -28,7 +29,7 @@ const page = ({title,description,path,image,body,schema,type="website"}) => `<!d
 <meta name="theme-color" content="#101318"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css">
 </head><body><a class="skip" href="#main">Saltar al contenido</a>
 <header class="mast"><a href="/" class="wordmark"><span aria-hidden="true">◈</span>Wiki<span>Games</span></a><nav aria-label="Principal"><a href="/#juegos">Explorar wikis</a><a href="https://games.nexodistrito.lat/">Arcade Nexus ↗</a></nav><nav class="nexo-account" data-nexo-account aria-label="Cuenta"></nav></header>
-${body}${footer}<script defer src="https://games.nexodistrito.lat/nexo-common.js?v=7"></script><script type="module" src="/main.mjs"></script><script defer src="/kofi-widget.js"></script></body></html>`;
+${body}${footer}<script defer src="https://games.nexodistrito.lat/nexo-common.js?v=7"></script><script type="module" src="/main.mjs"></script><script type="module" src="/guide-ads.mjs"></script><script defer src="/kofi-widget.js"></script></body></html>`;
 
 await rm(output,{recursive:true,force:true});
 await cp(new URL('./static/',import.meta.url),output,{recursive:true});
@@ -37,8 +38,8 @@ const pagination = (id, label) => `<nav id="${id}" class="catalog-pages" aria-la
   <button type="button" data-previous>Anterior</button><span role="status"></span><button type="button" data-next>Siguiente</button>
 </nav>`;
 const cards=games.map(game=>`<article class="cover-card" data-game="${escape(game.name+' '+game.aliases+' '+game.genre)}">
-<a href="${pathFor(game)}"><img src="${art(game.id)}" alt="" width="480" height="270" loading="lazy"><div>
-<span class="genre">${escape(game.genre)}</span><h3>${escape(game.name)}</h3><span class="read">Ver wiki →</span></div></a></article>`).join('');
+<a href="${pathFor(game)}" data-guide-ad-card><img src="${art(game.id)}" alt="" width="480" height="270" loading="lazy"><div>
+<span class="genre">${escape(game.genre)}</span><h3>${escape(game.name)}</h3><span class="read">Ver wiki →</span>${adNotice(game.id)}</div></a></article>`).join('');
 await writeFile(new URL('index.html',output),page({
   title:'WikiGames | Guías de videojuegos en español',
   description:'Explora guías de Brawl Stars, League of Legends, Pokémon UNITE, GTA VI y VALORANT en español.',
