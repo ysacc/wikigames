@@ -15,6 +15,7 @@ const pathFor = game => '/wiki/'+game.id+'/';
 const gtaPath = guide => '/wiki/gta-6/'+guide.slug+'/';
 const gtaCards = (omit='') => '<div class="gta-cards">'+gtaGuides.filter(g=>g.slug!==omit).map(g=>`<a class="gta-card" href="${gtaPath(g)}"><small>${escape(g.label)}</small><h3>${escape(g.title)}</h3><p>${escape(g.description)}</p><span>Leer guía →</span></a>`).join('')+'</div>';
 const gtaVideos = videos => videos.map(([id,title])=>`<figure class="gta-video"><div class="video" data-video="${escape(id)}" data-no-autoplay><p>${escape(title)}</p><small>Al reproducir, conectas con YouTube.</small><button type="button" class="button">Cargar video oficial</button></div><figcaption><a href="https://www.youtube.com/watch?v=${escape(id)}" target="_blank" rel="noopener noreferrer">Ver en el canal oficial ↗</a></figcaption></figure>`).join('');
+const guideAd = '<aside class="guide-ad" aria-label="Publicidad"><div><span class="guide-ad-label">PUBLICIDAD · MONETAG</span><strong>Descubre una oferta patrocinada</strong><p>Enlace publicitario externo. Se abre en otra pestaña; el contenido de la oferta puede variar. No es necesario visitarlo para leer la guía.</p></div><a href="https://uplcm.com/4/12544402" target="_blank" rel="sponsored noopener noreferrer" class="guide-ad-link" aria-label="Ver oferta patrocinada externa, abre en otra pestaña">Ver oferta ↗</a></aside>';
 const updated = '<p class="gta-updated">Última revisión: <time datetime="'+gtaUpdated+'">22 de diciembre de 2026</time> · Fuentes oficiales · Sin destripes de la historia</p>';
 const page = ({title,description,path,image,body,schema,type="website"}) => `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -80,7 +81,7 @@ for(const guide of gtaGuides){
   const dir=new URL('.'+path,output);
   await mkdir(dir,{recursive:true});
   const toc=guide.sections.map(([heading],i)=>`<li><a href="#tema-${i+1}">${escape(heading)}</a></li>`).join('');
-  const sections=guide.sections.map(([heading,html],i)=>`<section class="guide gta-section" id="tema-${i+1}"><h2>${escape(heading)}</h2>${html}</section>`).join('');
+  const sections=guide.sections.map(([heading,html],i)=>`<section class="guide gta-section" id="tema-${i+1}"><h2>${escape(heading)}</h2>${html}</section>${i===1?guideAd:''}`).join('');
   await writeFile(new URL('index.html',dir),page({title:guide.title+' | WikiGames',description,path,image:art('gta-6'),type:'article',
     schema:{'@type':'Article',headline:guide.title,description,image:origin+art('gta-6'),dateModified:gtaUpdated,datePublished:gtaUpdated,mainEntityOfPage:origin+path,about:{'@type':'VideoGame',name:'Grand Theft Auto VI'},author:{'@type':'Organization',name:'WikiGames',url:origin+'/'},publisher:{'@type':'Organization',name:'WikiGames',url:origin+'/'}},
     body:`<main id="main" class="gta-article"><nav class="gta-breadcrumb" aria-label="Ruta"><a href="/">WikiGames</a> / <a href="/wiki/gta-6/">GTA VI</a> / <span>${escape(guide.label)}</span></nav>

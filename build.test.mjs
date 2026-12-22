@@ -41,3 +41,16 @@ test('GTA VI article hub links to all indexed guides, with unique metadata and c
     for(const other of gtaGuides.filter(g=>g!==guide))assert.ok(html.includes('/wiki/gta-6/'+other.slug+'/'));
   }
 });
+test('GTA guides have exactly one disclosed and optional external Monetag offer',async()=>{
+ const home=await read('index.html');
+ const hub=await read('wiki/gta-6/index.html');
+ for(const html of [home,hub])assert.ok(!html.includes('https://uplcm.com/4/12544402'));
+ for(const g of gtaGuides){
+   const html=await read('wiki/gta-6/'+g.slug+'/index.html');
+   assert.equal((html.match(/https:\/\/uplcm\.com\/4\/12544402/g)||[]).length,1);
+   assert.ok(html.includes('href="https://uplcm.com/4/12544402" target="_blank" rel="sponsored noopener noreferrer"'));
+   assert.ok(html.includes('PUBLICIDAD · MONETAG'));
+   assert.ok(!/<script[^>]+src="[^"]*uplcm\.com/.test(html));
+   assert.ok(html.indexOf('id="tema-2"')<html.indexOf('PUBLICIDAD · MONETAG'));
+ }
+});
