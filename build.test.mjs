@@ -55,7 +55,7 @@ test('GTA guides have exactly one disclosed and optional external Monetag offer'
  }
 });
 
-import {eligible,intentionalClick,offerFor,tryOffer,validConfig,OFFER_URLS} from './static/guide-ads.mjs';
+import {eligible,intentionalClick,offerFor,tryOffer,validConfig,latestTimestamp,OFFER_URLS} from './static/guide-ads.mjs';
 test('guide cards disclose selection advertising, without blocking native navigation',async()=>{
   const home=await read('index.html');
   const hub=await read('wiki/gta-6/index.html');
@@ -81,4 +81,14 @@ test('selection config fail-closed, consent, GPC, dynamic cooldown and weighting
  assert.ok(tryOffer(args));assert.equal(calls.length,2);assert.equal(calls[1][0],OFFER_URLS[1]);assert.equal(calls[1][1],'_blank');assert.equal(calls[1][2],'noopener,noreferrer');
  // Popup blockers must not trigger retry or block original page navigation.
  assert.ok(tryOffer({...args,open:()=>{throw Error('blocked')}}));
+});
+
+test('shared domain cooldown timestamp uses latest valid value',()=>{
+ assert.equal(latestTimestamp(null,null),null);
+ assert.equal(latestTimestamp('500',null),500);
+ assert.equal(latestTimestamp(null,'700'),700);
+ assert.equal(latestTimestamp('800','700'),800);
+ assert.equal(latestTimestamp('600','900'),900);
+ assert.ok(Number.isNaN(latestTimestamp('bad','900')));
+ assert.ok(Number.isNaN(latestTimestamp('-1',null)));
 });
