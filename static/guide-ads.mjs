@@ -1,5 +1,11 @@
 export const OFFER_URLS=Object.freeze(['https://uplcm.com/4/12544402','https://araplhn.org/4/3658eebb52716bc6d4ec9a9966de9923']);
 export const LAST_KEY='nexo-sponsored-last-click-v1';
+export const LAST_COOKIE='nexo_sponsored_last_click_v1';
+export function latestTimestamp(...values){
+  const timestamps=values.filter(value=>value!==null&&value!==undefined).map(value=>typeof value==='string'&&/^\d+$/.test(value)?Number(value):typeof value==='number'?value:NaN);
+  if(!timestamps.length)return null;
+  return timestamps.every(value=>Number.isSafeInteger(value)&&value>=0)?Math.max(...timestamps):NaN;
+}
 export const CONFIG_URL='https://games.nexodistrito.lat/api/ads/direct-selection-config';
 export function validConfig(value){
   return Boolean(value && typeof value.enabled==='boolean' &&
@@ -33,11 +39,19 @@ function init(){
   // A verified guest is the only session for which ad-free entitlement is known not to apply.
   const guest=()=>Boolean(account && account.getAttribute('aria-busy')==='false' && account.querySelector('.profile-link') && !account.querySelector('.nexo-account-status,.nexo-account-details'));
   let config=null, loading=false, lastFetch=0, timer;
+  function cookieValue(){
+    try{return document.cookie.split(';').map(value=>value.trim()).find(value=>value.startsWith(LAST_COOKIE+'='))?.slice(LAST_COOKIE.length+1)??null;}catch{return null;}
+  }
+  function localValue(){try{return localStorage.getItem(LAST_KEY);}catch{return null;}}
   function state(){
-    try{
-      const value=localStorage.getItem(LAST_KEY);
-      return {advertising:consent(),gpc:blocked(),guest:guest(),previous:value===null?null:Number(value),now:Date.now(),config};
-    }catch{return {advertising:false,gpc:true,previous:NaN,now:Date.now(),config:null};}
+    const advertising=consent(),gpc=blocked(),guestSession=guest();
+    return {advertising,gpc,guest:guestSession,previous:advertising&&!gpc&&guestSession?latestTimestamp(cookieValue(),localValue()):null,now:Date.now(),config};
+  }
+  function recordClick(value,config){
+    let saved=false;
+    try{document.cookie=LAST_COOKIE+'='+value+'; Domain=nexodistrito.lat; Path=/; Secure; SameSite=Lax; Max-Age=86400';saved=cookieValue()===String(value);}catch{}
+    try{localStorage.setItem(LAST_KEY,String(value));saved=localValue()===String(value)||saved;}catch{}
+    return saved||config.cooldownMinutes===0;
   }
   function sync(){
     clearTimeout(timer);
@@ -77,7 +91,7 @@ function init(){
       const s=state();
       if(Date.now()-lastFetch>60000){void refresh();return;}
       const attempted=tryOffer({event,allowed:eligible(s),now:s.now,random:Math.random(),config:s.config,
-        save:value=>{try{localStorage.setItem(LAST_KEY,String(value));return true;}catch{return false;}},
+        save:value=>recordClick(value,s.config),
         open:(...args)=>window.open(...args)});
       // The native anchor always navigates, even if the popup is blocked.
       if(attempted)sync();
