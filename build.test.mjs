@@ -47,50 +47,102 @@ test('GTA guides have exactly one disclosed and optional external Monetag offer'
  for(const html of [home,hub])assert.ok(!html.includes('https://uplcm.com/4/12544402'));
  for(const g of gtaGuides){
    const html=await read('wiki/gta-6/'+g.slug+'/index.html');
-   assert.equal((html.match(/https:\/\/uplcm\.com\/4\/12544402/g)||[]).length,1);
-   assert.ok(html.includes('href="https://uplcm.com/4/12544402" target="_blank" rel="sponsored noopener noreferrer"'));
+   assert.equal((html.match(/data-guide-sponsored-link/g)||[]).length,1);
+   assert.ok(html.includes('data-guide-sponsored-link target="_blank" rel="sponsored noopener noreferrer"'));
+   assert.ok(html.includes('data-guide-sponsored hidden'));
+   assert.ok(!html.includes('https://uplcm.com/4/12544402'));
    assert.ok(html.includes('PUBLICIDAD · MONETAG'));
    assert.ok(!/<script[^>]+src="[^"]*uplcm\.com/.test(html));
    assert.ok(html.indexOf('id="tema-2"')<html.indexOf('PUBLICIDAD · MONETAG'));
  }
 });
 
-import {eligible,intentionalClick,offerFor,tryOffer,validConfig,latestTimestamp,OFFER_URLS} from './static/guide-ads.mjs';
-test('guide cards disclose selection advertising, without blocking native navigation',async()=>{
-  const home=await read('index.html');
-  const hub=await read('wiki/gta-6/index.html');
-  for(const html of [home,hub]){
-    assert.ok(html.includes('data-guide-ad-card'));
-    assert.ok(html.includes('data-guide-ad-notice hidden'));
-    assert.ok(html.includes('Al continuar, se abre una oferta publicitaria en otra pestaña.'));
+import {eligible,validConfig,createPopunderController,permittedPage,checkGuest,loadConfig,checkProviderConsent,MONETAG_ONCLICK_SRC,MONETAG_ONCLICK_ZONE,MONETAG_DIRECT} from './static/guide-ads.mjs';
+const config={enabled:true,monetagWeight:50,adsterraWeight:50,cooldownMinutes:15};
+const state={advertising:true,gpc:false,guest:true,providerConsent:true,config};
+function fixture({sample=.3,origin='https://wikigames.nexodistrito.lat',pathname='/',topLevel=true}={}){
+  const scripts=[];let reloads=0;
+  const link={href:'',removeAttribute(name){if(name==='href')this.href=''}};
+  const sponsor={hidden:true,querySelector:()=>link};
+  const document={
+    head:{appendChild(script){scripts.push(script)}},
+    createElement:()=>({dataset:{},remove(){this.removed=true}}),
+    querySelectorAll:()=>[sponsor],
+  };
+  const controller=createPopunderController({origin,pathname,topLevel,document,reload:()=>reloads++,random:()=>sample});
+  return {controller,scripts,sponsor,link,reloads:()=>reloads};
+}
+test('normal native navigation and disclosure only from shared privacy/preferences',async()=>{
+  for(const html of [await read('index.html'),await read('wiki/gta-6/index.html')]){
+    assert.ok(!html.includes('data-guide-ad-card'));
+    assert.ok(!html.includes('data-guide-ad-notice'));
+    assert.ok(!html.includes('Al continuar, se abre una oferta publicitaria en otra pestaña.'));
     assert.ok(!html.includes('onclick='));
     assert.ok(html.includes('/guide-ads.mjs'));
+    assert.ok(html.includes('nexo-common.js?v=8'));
+    assert.ok(html.includes('https://nexodistrito.lat/privacidad/'));
+  }
+  const js=await read('guide-ads.mjs');
+  assert.ok(!js.includes('window.open'));
+  assert.ok(!js.includes('preventDefault'));
+  assert.ok(!js.includes("addEventListener('click'"));
+  assert.ok(!js.includes('https://araplhn.org/'));
+});
+test('selection config fail-closed, consent, GPC, verified guest and provider consent',()=>{
+  assert.ok(validConfig(config));
+  for(const malformed of [null,{}, {...config,enabled:'true'}, {...config,monetagWeight:51}, {...config,adsterraWeight:-1}, {...config,cooldownMinutes:-1}, {...config,cooldownMinutes:1441}, {...config,cooldownMinutes:1.5}])assert.ok(!validConfig(malformed));
+  assert.ok(eligible(state));
+  for(const changes of [{advertising:false},{advertising:null},{gpc:true},{guest:false},{guest:null},{providerConsent:false},{providerConsent:null},{config:null},{config:{...config,enabled:false}}]){
+    const f=fixture();assert.ok(!eligible({...state,...changes}));
+    assert.equal(f.controller.sync({...state,...changes}),false);
+    assert.equal(f.scripts.length,0);assert.equal(f.sponsor.hidden,true);assert.equal(f.link.href,'');
   }
 });
-test('selection config fail-closed, consent, GPC, dynamic cooldown and weighting, modified clicks',()=>{
- const config={enabled:true,monetagWeight:50,adsterraWeight:50,cooldownMinutes:15};
- const s={advertising:true,gpc:false,guest:true,previous:null,now:1000000,config};
- assert.ok(validConfig(config)); for(const malformed of [null,{}, {...config,enabled:'true'}, {...config,monetagWeight:51}, {...config,adsterraWeight:-1}, {...config,cooldownMinutes:-1}, {...config,cooldownMinutes:1441}, {...config,cooldownMinutes:1.5}])assert.ok(!validConfig(malformed));
- assert.ok(eligible(s));assert.ok(!eligible({...s,advertising:false}));assert.ok(!eligible({...s,gpc:true}));assert.ok(!eligible({...s,guest:false}));assert.ok(!eligible({...s,config:null}));assert.ok(!eligible({...s,config:{...config,enabled:false}}));assert.ok(!eligible({...s,previous:s.now}));assert.ok(!eligible({...s,previous:NaN}));assert.ok(eligible({...s,previous:s.now-900000}));
- assert.ok(eligible({...s,previous:s.now,config:{...config,cooldownMinutes:0}}));assert.ok(!eligible({...s,previous:s.now-60000}));assert.ok(eligible({...s,previous:s.now-60000,config:{...config,cooldownMinutes:1}}));
- const e={isTrusted:true,type:'click',button:0,detail:1};
- assert.ok(intentionalClick(e));for(const change of [{isTrusted:false},{detail:0},{button:1},{ctrlKey:true},{metaKey:true},{shiftKey:true},{altKey:true},{defaultPrevented:true}])assert.ok(!intentionalClick({...e,...change}));
- assert.equal(offerFor(0,config),OFFER_URLS[0]);assert.equal(offerFor(.49,config),OFFER_URLS[0]);assert.equal(offerFor(.5,config),OFFER_URLS[1]);assert.equal(offerFor(.99,config),OFFER_URLS[1]);assert.equal(offerFor(0,{...config,monetagWeight:0,adsterraWeight:100}),OFFER_URLS[1]);assert.equal(offerFor(.99,{...config,monetagWeight:100,adsterraWeight:0}),OFFER_URLS[0]);
- const calls=[];const args={event:e,allowed:true,now:s.now,random:.8,config,save:t=>{calls.push(t);return true;},open:(...a)=>calls.push(a)};
- assert.ok(!tryOffer({...args,allowed:false}));assert.ok(!tryOffer({...args,event:{...e,ctrlKey:true}}));assert.ok(!tryOffer({...args,save:()=>false}));assert.ok(!tryOffer({...args,config:null}));assert.equal(calls.length,0);
- assert.ok(tryOffer(args));assert.equal(calls.length,2);assert.equal(calls[1][0],OFFER_URLS[1]);assert.equal(calls[1][1],'_blank');assert.equal(calls[1][2],'noopener,noreferrer');
- // Popup blockers must not trigger retry or block original page navigation.
- assert.ok(tryOffer({...args,open:()=>{throw Error('blocked')}}));
+test('approved Monetag OnClick tag is exactly one head script, no direct CTA simultaneously; revocation reloads',()=>{
+  const f=fixture();
+  assert.equal(f.controller.sync(state),true);
+  assert.equal(f.controller.sync(state),true);
+  assert.equal(f.scripts.length,1);
+  assert.equal(f.scripts[0].dataset.zone,MONETAG_ONCLICK_ZONE);
+  assert.equal(f.scripts[0].src,MONETAG_ONCLICK_SRC);
+  assert.equal(f.sponsor.hidden,true);assert.equal(f.link.href,'');
+  assert.equal(f.controller.sync({...state,advertising:false}),false);
+  assert.equal(f.scripts[0].removed,true);
+  assert.equal(f.reloads(),1);assert.equal(f.controller.active(),false);
+  assert.equal(f.controller.sync(state),false);assert.equal(f.scripts.length,1);
 });
-
-test('shared domain cooldown timestamp uses latest valid value',()=>{
- assert.equal(latestTimestamp(null,null),null);
- assert.equal(latestTimestamp('500',null),500);
- assert.equal(latestTimestamp(null,'700'),700);
- assert.equal(latestTimestamp('800','700'),800);
- assert.equal(latestTimestamp('600','900'),900);
- assert.ok(Number.isNaN(latestTimestamp('bad','900')));
- assert.ok(Number.isNaN(latestTimestamp('-1',null)));
+test('stable weighted page sample and only explicit labelled fallback when unselected',()=>{
+  const f=fixture({sample:.5});
+  assert.equal(f.controller.sync(state),false);
+  assert.equal(f.scripts.length,0);assert.equal(f.sponsor.hidden,false);assert.equal(f.link.href,MONETAG_DIRECT);
+  assert.equal(f.controller.sync({...state,config:{...config,monetagWeight:100,adsterraWeight:0}}),true);
+  assert.equal(f.scripts.length,1);assert.equal(f.sponsor.hidden,true);
+  assert.equal(f.controller.sync({...state,config:{...config,monetagWeight:0,adsterraWeight:100}}),false);
+  assert.equal(f.reloads(),1);
+});
+test('strict production origin, wiki paths only, top-level documents only',()=>{
+  for(const options of [{origin:'https://wikigames-rho.vercel.app'},{origin:'https://anime.nexodistrito.lat'},{pathname:'/admin/'},{topLevel:false}]){
+    const f=fixture(options);assert.equal(f.controller.sync(state),false);assert.equal(f.scripts.length,0);assert.equal(f.sponsor.hidden,true);
+  }
+  assert.ok(permittedPage({origin:'https://wikigames.nexodistrito.lat',pathname:'/wiki/gta-6/plataformas-ediciones/',topLevel:true}));
+});
+test('verified guest and config requests fail closed on errors, invalid data, unknown session',async()=>{
+  const ok=json=>async()=>({ok:true,json:async()=>json});
+  assert.ok(await checkGuest(ok({signedIn:false})));
+  for(const data of [{signedIn:true},{signedIn:null},{},null])assert.equal(await checkGuest(ok(data)),false);
+  assert.equal(await checkGuest(async()=>({ok:false,json:async()=>({signedIn:false})})),false);
+  assert.equal(await checkGuest(async()=>{throw Error('network')}),false);
+  assert.deepEqual(await loadConfig(ok(config)),config);
+  assert.equal(await loadConfig(ok({enabled:true})),null);
+  assert.equal(await loadConfig(async()=>{throw Error('network')}),null);
+});
+test('TCF provider consent fails closed whenever applicability is uncertain or GDPR applies',async()=>{
+  assert.ok(await checkProviderConsent({}));
+  const mock=(gdprApplies)=>({__tcfapi(action,version,cb){if(action==='addEventListener')cb({gdprApplies,eventStatus:'tcloaded',listenerId:1},true);}});
+  assert.equal(await checkProviderConsent(mock(false)),true);
+  assert.equal(await checkProviderConsent(mock(true)),false);
+  assert.equal(await checkProviderConsent(mock(undefined)),false);
+  assert.equal(await checkProviderConsent({__tcfapi(){throw Error('CMP')}}),false);
 });
 
 import {editorialGuides,editorialUpdated} from './editorial-guides.mjs';
