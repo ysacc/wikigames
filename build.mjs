@@ -76,7 +76,7 @@ for(const game of games){
     body:`<main id="main"><a class="back" href="/#juegos">← Todas las wikis</a>
 <section class="hero wiki-hero" style="--cover:url('${art(id)}')"><div><span class="genre">${escape(game.genre)}</span><h1>${escape(game.name)}</h1><p>${escape(game.intro)}</p></div></section>
 ${gtaHub}${editorialHub(editorialGuides.filter(g=>g.game===id),"Guías y novedades de "+game.name)}<div class="wiki-layout"><aside><nav aria-label="En esta wiki"><strong>En esta wiki</strong><ul>${id==='gta-6'?'<li><a href="#guias-gta">Todas las guías de GTA VI</a></li>':''}${index}${dragon?'<li><a href="#dragon">Campeones y objetos</a></li>':''}</ul></nav></aside>
-<article>${sections}${dragon}${video}<section class="guide sources"><h2>Fuentes y enlaces</h2>${links(game.sources)}<p>Guía independiente de fans. Portada ilustrativa.</p></section></article></div></main>`
+<article>${sections}${dragon}${video}<section class="guide"><h2>Explora juegos online</h2><p>Si buscas una partida desde el navegador, descubre otros juegos gratuitos del catálogo de NexoDistrito Games.</p><a class="button" href="https://games.nexodistrito.lat/">Explorar juegos online gratis</a></section><section class="guide sources"><h2>Fuentes y enlaces</h2>${links(game.sources)}<p>Guía independiente de fans. Portada ilustrativa.</p></section></article></div></main>`
   }));
 }
 
@@ -93,7 +93,7 @@ for(const guide of gtaGuides){
 <section class="hero wiki-hero gta-hero" style="--cover:url('/art/gta-6.webp')"><div><span class="genre">${escape(guide.label)}</span><h1>${escape(guide.title)}</h1><p>${escape(description)}</p></div></section>${updated}
 <div class="wiki-layout"><aside><nav aria-label="En esta guía"><strong>En esta guía</strong><ul>${toc}${guide.videos.length?'<li><a href="#videos-oficiales">Videos oficiales</a></li>':''}<li><a href="#mas-guias">Más guías de GTA VI</a></li></ul></nav></aside>
 <article>${sections}${guide.videos.length?`<section class="guide gta-section" id="videos-oficiales"><h2>Videos oficiales</h2><p>Si un video no se reproduce aquí, ábrelo directamente en YouTube. Algunos videos pueden requerir una cuenta con edad verificada.</p><div class="gta-video-grid">${gtaVideos(guide.videos)}</div></section>`:''}<p class="gta-disclaimer">Wiki independiente; no afiliada a Rockstar Games. Portada ilustrativa. La información puede cambiar con nuevas versiones del juego.</p></article></div>
-<section class="gta-hub" id="mas-guias"><h2>Sigue explorando GTA VI</h2>${gtaCards(guide.slug)}<p><a class="button" href="/wiki/gta-6/">Volver a la wiki de GTA VI →</a></p></section></main>`
+<section class="gta-hub" id="mas-guias"><h2>Sigue explorando GTA VI</h2>${gtaCards(guide.slug)}<p><a class="button" href="/wiki/gta-6/">Volver a la wiki de GTA VI →</a></p></section><section class="guide"><h2>Explora juegos online</h2><p>Si buscas una partida desde el navegador, descubre otros juegos gratuitos del catálogo de NexoDistrito Games.</p><a class="button" href="https://games.nexodistrito.lat/">Explorar juegos online gratis</a></section></main>`
   }));
 }
 for(const guide of editorialGuides){
@@ -109,7 +109,7 @@ for(const guide of editorialGuides){
     body:`<main id="main" class="gta-article"><nav class="gta-breadcrumb" aria-label="Ruta"><a href="/">WikiGames</a> / <a href="${pathFor(game)}">${escape(game.name)}</a> / <span>${escape(guide.label)}</span></nav>
 <section class="hero wiki-hero gta-hero" style="--cover:url('${art(game.id)}')"><div><span class="genre">${escape(guide.label)}</span><h1>${escape(guide.title)}</h1><p>${escape(guide.description)}</p></div></section>${editorialDate}
 <div class="wiki-layout"><aside><nav aria-label="En esta guía"><strong>En esta guía</strong><ul>${toc}<li><a href="#fuentes">Fuentes oficiales</a></li><li><a href="#mas-guias">Más guías</a></li></ul></nav></aside><article>${sections}<section class="guide sources" id="fuentes"><h2>Fuentes y enlaces oficiales</h2>${links(guide.sources)}<p>Wiki independiente de fans, sin afiliación con los editores. Las portadas son ilustrativas. Los modos, fechas y funciones pueden cambiar.</p></section><p><a class="button" href="${pathFor(game)}">Volver a ${escape(game.name)} →</a></p></article></div>
-<section class="gta-hub" id="mas-guias"><h2>Sigue explorando WikiGames</h2>${editorialCards(related)}</section></main>`}));
+<section class="gta-hub" id="mas-guias"><h2>Sigue explorando WikiGames</h2>${editorialCards(related)}</section><section class="guide"><h2>Explora juegos online</h2><p>Si buscas una partida desde el navegador, descubre otros juegos gratuitos del catálogo de NexoDistrito Games.</p><a class="button" href="https://games.nexodistrito.lat/">Explorar juegos online gratis</a></section></main>`}));
 }
 const urls=['/',...games.map(pathFor),...gtaGuides.map(gtaPath),...editorialGuides.map(editorialPath)];
 await writeFile(new URL('sitemap.xml',output),`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(path=>'<url><loc>'+escape(origin+path)+'</loc>'+(path.startsWith('/wiki/gta-6/')?'<lastmod>'+gtaUpdated+'</lastmod>':editorialGuides.some(g=>editorialPath(g)===path||path==='/wiki/'+g.game+'/')?'<lastmod>'+editorialUpdated+'</lastmod>':'')+'</url>').join('')}</urlset>\n`);
